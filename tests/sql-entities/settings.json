@@ -1,0 +1,16 @@
+{
+    "java": {
+        "sql": {
+            "postgres": {
+                "enable": true,
+                "migrationLocation": "db"
+            },
+            "outputs": [
+                {
+                    "sourceOutputDir": "src",
+                    "testOutputDir": "test"
+                }
+            ]
+        }
+    }
+}
