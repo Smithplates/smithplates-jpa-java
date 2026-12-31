@@ -1,0 +1,124 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example.accounts#Account": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlColumn": {"name": "account_id"},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "label": {
+          "target": "example.accounts#Label",
+          "traits": {
+            "smithplates.codegen.sql#sqlIndex": {"name": "account_label_idx"},
+            "smithy.api#required": {}
+          }
+        },
+        "sponsor": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlForeignKey": {"references": "example.accounts#Account"}
+          }
+        },
+        "status": {"target": "example.accounts#Status"},
+        "tier": {"target": "example.accounts#Tier"},
+        "metadata": {"target": "smithy.api#Document"},
+        "jakarta": {"target": "smithy.api#String"},
+        "preferences": {
+          "target": "example.accounts#Preferences",
+          "traits": {"smithplates.codegen.sql#sqlJson": {}}
+        },
+        "created": {
+          "target": "smithy.api#Timestamp",
+          "traits": {"smithplates.codegen.sql#sqlCreatedTimestamp": {}}
+        },
+        "updated": {
+          "target": "smithy.api#Timestamp",
+          "traits": {
+            "smithplates.codegen.sql#sqlUpdatedTimestamp": {},
+            "smithy.api#timestampFormat": "epoch-seconds"
+          }
+        }
+      },
+      "traits": {"smithplates.codegen.sql#sqlTable": {"name": "accounts"}}
+    },
+    "example.accounts#Label": {
+      "type": "string",
+      "traits": {"smithplates.codegen.sql#sqlVarchar": {"maxLength": 80}}
+    },
+    "example.accounts#Preferences": {
+      "type": "structure",
+      "members": {"theme": {"target": "smithy.api#String"}}
+    },
+    "example.accounts#Status": {
+      "type": "enum",
+      "members": {
+        "NEW": {
+          "target": "smithy.api#Unit",
+          "traits": {"smithy.api#enumValue": "new-account"}
+        },
+        "ACTIVE": {
+          "target": "smithy.api#Unit",
+          "traits": {"smithy.api#enumValue": "ACTIVE"}
+        }
+      }
+    },
+    "example.accounts#Tier": {
+      "type": "intEnum",
+      "members": {
+        "NORMAL": {"target": "smithy.api#Unit", "traits": {"smithy.api#enumValue": 10}},
+        "PREMIUM": {"target": "smithy.api#Unit", "traits": {"smithy.api#enumValue": 40000}}
+      }
+    },
+    "example.profiles#Membership": {
+      "type": "structure",
+      "members": {
+        "account": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlForeignKey": {
+              "references": "example.accounts#Account",
+              "column": "account_id"
+            },
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "organization": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlPrimaryKey": {},
+            "smithplates.codegen.sql#sqlUuid": {}
+          }
+        }
+      },
+      "traits": {"smithplates.codegen.sql#sqlTable": {"name": "memberships"}}
+    },
+    "example.profiles#Profile": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#Integer",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoIncrement": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "owner": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlColumn": {"name": "owner_id"},
+            "smithplates.codegen.sql#sqlForeignKey": {"references": "example.accounts#Account"},
+            "smithplates.codegen.sql#sqlUniqueIndex": {},
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {"smithplates.codegen.sql#sqlTable": {"name": "profiles"}}
+    }
+  }
+}
