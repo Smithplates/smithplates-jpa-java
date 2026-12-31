@@ -94,8 +94,14 @@ fn java_settings_default_root_namespace_only_for_classpath_sql_decks() {
     use smithplates_sql_core::settings;
 
     let outputs = json!([{"sourceOutputDir":"src","testOutputDir":"tests"}]);
-    let normalized =
-        settings::normalize_for::<Generator>(&json!({"java":{"sql":{"outputs":outputs}}})).unwrap();
+    let generic = json!({"java":{"sql":{"outputs":outputs}}});
+    let error = settings::normalize(&generic).unwrap_err();
+    assert!(
+        error.contains("requires provider settings policy"),
+        "{error}"
+    );
+    assert!(!error.contains("supported bundled languages"), "{error}");
+    let normalized = settings::normalize_for::<Generator>(&generic).unwrap();
     assert_eq!(normalized["java"]["sql"]["rootNamespace"], "generated");
 
     let normalized = settings::normalize_for::<Generator>(&json!({"java":{"sql":{
@@ -107,7 +113,10 @@ fn java_settings_default_root_namespace_only_for_classpath_sql_decks() {
     let mut replacement = json!({"java":{"enableExternalTemplates":true,"sql":{
         "templateDirectory":".","outputs":outputs
     }}});
+    let generic = settings::normalize(&replacement).unwrap();
+    assert!(generic["java"]["sql"].get("rootNamespace").is_none());
     let normalized = settings::normalize_for::<Generator>(&replacement).unwrap();
+    assert_eq!(generic, normalized);
     assert!(normalized["java"]["sql"].get("rootNamespace").is_none());
     replacement["java"]["sql"]["rootNamespace"] = "custom".into();
     let normalized = settings::normalize_for::<Generator>(&replacement).unwrap();
@@ -307,6 +316,7 @@ fn composed_generation_checks_protected_includes_in_custom_templates() {
     let err = schema
         .render(
             &target,
+            smithplates_sql_core::Capabilities::for_backend::<Generator>(),
             &mut result,
             &mut None,
             |output, result, inspect| generator.render(output, result, inspect),
