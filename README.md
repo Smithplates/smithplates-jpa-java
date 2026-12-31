@@ -57,7 +57,10 @@ For entities alone, use these settings:
 Pass the same model and settings as `serde_json::Value`. The library returns
 relative paths, file bytes and ordered warnings. Publish after generation
 succeeds. For a composed plan use `smithplates_jpa_java::Generator` as the
-SQL backend for Java.
+SQL backend for Java. `Generator` implements the SQL backend hooks for Java
+entity policy: the bundled classpath deck default, service-less entity
+entries, `java.sql.entity` override guard, bundled strategy selection and
+the `smithplates-jpa-java` CLI name.
 
 ```rust
 let result = smithplates_jpa_java::generate(&model, &settings, project_root)?;

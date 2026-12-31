@@ -11,7 +11,10 @@ pub mod resources {
 
 use serde_json::Value;
 use smithplates_codegen_core::{
-    Diagnostic, Generation, deck::Source, external::Interpreter, name, namespace,
+    Diagnostic, Generation,
+    deck::{Artifact, Source},
+    external::Interpreter,
+    name, namespace,
     planner::Inspection,
 };
 use smithplates_sql_core::{Backend, Output};
@@ -21,6 +24,19 @@ use std::{collections::BTreeMap, path::Path};
 /// Relative external template paths resolve against `root`.
 pub fn generate(model: &Value, settings: &Value, root: &Path) -> Result<Generation, Diagnostic> {
     smithplates_sql_core::generate::<Generator>(model, settings, root)
+}
+
+/// Whether Java uses its bundled entity deck instead of a filesystem replacement.
+/// Filesystem replacement decks retain their own base configuration and namespace defaults.
+pub fn java_entities(settings: &Value) -> bool {
+    classpath_sql(&settings["sql"])
+}
+
+fn classpath_sql(sql: &Value) -> bool {
+    sql.is_object()
+        && sql["templateDirectory"]
+            .as_str()
+            .is_none_or(|dir| dir.starts_with("classpath:"))
 }
 
 /// One generation shares Java class and package names across entries in each source root.
@@ -34,6 +50,39 @@ impl Backend for Generator {
 
     fn asset(key: &str) -> Option<&'static [u8]> {
         resources::asset(key)
+    }
+
+    fn program_name() -> String {
+        "smithplates-jpa-java".to_string()
+    }
+
+    fn bundled_template(feature: &str) -> bool {
+        feature == "db"
+    }
+
+    fn default_root_namespace(sql: &Value) -> Option<&'static str> {
+        classpath_sql(sql).then_some("generated")
+    }
+
+    fn allows_service_less_output(settings: &Value) -> bool {
+        java_entities(settings)
+    }
+
+    fn uses_bundled_strategy(settings: &Value) -> bool {
+        java_entities(settings)
+    }
+
+    fn check_override(artifact: &Artifact, original: &Artifact) -> Result<(), String> {
+        if artifact.id != original.id
+            && original.id == "java.sql.entity"
+            && matches!(original.source, Source::Bundled)
+        {
+            return Err(format!(
+                "{}: overriding java.sql.entity is unsupported; entity jobs require a table context",
+                artifact.id
+            ));
+        }
+        Ok(())
     }
 
     fn render(

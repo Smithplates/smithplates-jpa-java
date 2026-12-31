@@ -76,6 +76,45 @@ fn cli_and_library_reproduce_all_entities_and_postgres_ddl() {
 }
 
 #[test]
+fn cli_reports_java_provider_name() {
+    let out = Command::new(env!("CARGO_BIN_EXE_smithplates-jpa-java"))
+        .arg("--version")
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap().trim(),
+        format!("smithplates-jpa-java {}", env!("CARGO_PKG_VERSION"))
+    );
+}
+
+#[test]
+fn java_settings_default_root_namespace_only_for_classpath_sql_decks() {
+    use smithplates_jpa_java::Generator;
+    use smithplates_sql_core::settings;
+
+    let outputs = json!([{"sourceOutputDir":"src","testOutputDir":"tests"}]);
+    let normalized =
+        settings::normalize_for::<Generator>(&json!({"java":{"sql":{"outputs":outputs}}})).unwrap();
+    assert_eq!(normalized["java"]["sql"]["rootNamespace"], "generated");
+
+    let normalized = settings::normalize_for::<Generator>(&json!({"java":{"sql":{
+        "templateDirectory":"classpath:java/src/db/","outputs":outputs
+    }}}))
+    .unwrap();
+    assert_eq!(normalized["java"]["sql"]["rootNamespace"], "generated");
+
+    let mut replacement = json!({"java":{"enableExternalTemplates":true,"sql":{
+        "templateDirectory":".","outputs":outputs
+    }}});
+    let normalized = settings::normalize_for::<Generator>(&replacement).unwrap();
+    assert!(normalized["java"]["sql"].get("rootNamespace").is_none());
+    replacement["java"]["sql"]["rootNamespace"] = "custom".into();
+    let normalized = settings::normalize_for::<Generator>(&replacement).unwrap();
+    assert_eq!(normalized["java"]["sql"]["rootNamespace"], "custom");
+}
+
+#[test]
 fn dialect_free_entries_emit_each_projected_table_once_for_any_matching_service() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
@@ -246,7 +285,7 @@ fn composed_generation_checks_protected_includes_in_custom_templates() {
     fs::write(root.join("outputs.json"), deck.to_string()).unwrap();
     fs::write(root.join("report.txt"), r#"{% include "header.txt" %}"#).unwrap();
     fs::write(root.join("header.txt"), "edited").unwrap();
-    let config = settings::normalize(&json!({"java":{"enableExternalTemplates":true,"sql":{
+    let config = settings::normalize_for::<Generator>(&json!({"java":{"enableExternalTemplates":true,"sql":{
         "additionalTemplatesDirectory":".","outputs":[{"sourceOutputDir":"src","testOutputDir":"test"}]
     }}})).unwrap();
     let projection = model::normalize(&with_services()).unwrap();
