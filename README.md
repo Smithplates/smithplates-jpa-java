@@ -4,6 +4,31 @@ Generate one [Jakarta Persistence 3.2](https://jakarta.ee/specifications/persist
 entity per projected `@sqlTable` per active `java.sql.outputs` entry.
 An entity-only projection needs no service, SQL dialect or database connection.
 
+## Standalone package prerequisites
+
+A standalone release depends only on the SQL feature-core model package, not
+the aggregate `Smithplates/Smithplates` package or CLI:
+
+- Model package: `Smithplates/smithplates-sql-core:v0.1.0`
+  (`smithplates-sql-models` 0.1.0), containing the two SQL trait models
+  imported before Smithy projection:
+  `smithplates.codegen.sql.smithy` and
+  `smithplates.codegen.sql.service.smithy`.
+- Runtime libraries stay separate application prerequisites: Java 17+,
+  `jakarta.persistence:jakarta.persistence-api:3.2.0`, a Persistence 3.2
+  provider and a JDBC driver. Building the standalone executable requires
+  Rust 1.101.0.
+- The package installs only the `smithplates-jpa-java` executable. It does
+  not install or run the aggregate `smithplates` CLI and reads projected
+  Smithy 2.0 JSON on stdin.
+
+Keep the provider version, `Smithplates/smithplates-sql-core:v0.1.0` and
+runtime pins aligned. To upgrade or roll back, replace the provider executable
+and matching model package together, then regenerate into a fresh output
+directory and compare before switching. Never mix model package versions or
+depend on `Smithplates/Smithplates`. Releases use only the guarded `Release`
+workflow after maintainer approval; do not tag or publish from a local branch.
+
 ## Run the CLI
 
 Use Rust 1.101.0 to build the provider. Feed it a projected Smithy 2.0 JSON
