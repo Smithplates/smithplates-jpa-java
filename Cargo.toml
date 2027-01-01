@@ -12,7 +12,8 @@ publish = false
 askama = { version = "=0.16.1", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "1", features = ["arbitrary_precision", "preserve_order"] }
 smithplates-codegen-core = { git = "https://github.com/Smithplates/smithplates-codegen-core.git", rev = "0a668730247310811a3a323746a457d0dd33046d" }
-smithplates-sql-core = { git = "https://github.com/Smithplates/smithplates-sql-core.git", rev = "129509792c8099bd75f2b883bdf5626acee8b6cb" }
+smithplates-sql-core = { git = "https://github.com/Smithplates/smithplates-sql-core.git", rev = "837eb8e6a382e4b464ecb3a13e0bafe044cca47a" }
+smithplates-sql-python-settings = { git = "https://github.com/Smithplates/smithplates-sql-python.git", rev = "04c8eafdad4b89e2f53e6eb9ac254a0cef065314" }
 
 [build-dependencies]
 smithplates-codegen-assets = { git = "https://github.com/Smithplates/smithplates-codegen-core.git", rev = "0a668730247310811a3a323746a457d0dd33046d" }

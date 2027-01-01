@@ -56,6 +56,14 @@ impl Backend for Generator {
         "smithplates-jpa-java".to_string()
     }
 
+    fn standalone_shared_languages() -> &'static [(&'static str, &'static str)] {
+        smithplates_sql_python_settings::STANDALONE_SHARED_LANGUAGES
+    }
+
+    fn standalone_diagnostics() -> Option<smithplates_sql_core::settings::Validation> {
+        Some(smithplates_sql_python_settings::VALIDATION)
+    }
+
     fn bundled_template(feature: &str) -> bool {
         feature == "db"
     }

@@ -89,6 +89,85 @@ fn cli_reports_java_provider_name() {
 }
 
 #[test]
+fn standalone_rejects_reserved_keys_in_validation_order() {
+    let dir = tempfile::tempdir().unwrap();
+    let outputs = json!([{"sourceOutputDir":"src","testOutputDir":"tests"}]);
+    let config = json!({"java":{"openTelemetry":{}, "sql":{
+        "migrationDiff":{}, "openTelemetry":{}, "sqlite":{"enable":true},
+        "migrationEngine":{}, "outputs":outputs
+    }}});
+    let expected = concat!(
+        "smithplates.java.openTelemetry is supported only for python\n",
+        "smithplates.java.sql.migrationEngine is supported only for python\n",
+        "smithplates.java.sql.openTelemetry is supported only for python\n",
+        "smithplates.java.sql.sqlite requires `migrationLocation` when `enable` is true\n",
+        "smithplates.java.sql.migrationDiff is supported only for python"
+    );
+    let error = generate(&model(), &config, dir.path()).unwrap_err();
+    assert_eq!(error.stage, "settings");
+    assert_eq!(error.message, expected);
+    let out = cli(dir.path(), &model(), &config, &["--output", "out"]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains(expected));
+    assert!(!dir.path().join("out").exists());
+
+    let invalid = json!({"java":{"sql":{
+        "MigrationEngine":{}, "migrationDiff":null, "outputs":outputs
+    }}});
+    assert_eq!(
+        generate(&model(), &invalid, dir.path())
+            .unwrap_err()
+            .message,
+        concat!(
+            "smithplates.java.sql.MigrationEngine: use `migrationEngine` with a non-null object\n",
+            "smithplates.java.sql.migrationDiff: use `migrationDiff` with a non-null object"
+        )
+    );
+    let other = json!({"python":{
+        "enableExternalTemplates":true, "templateSourcesDirectory":"pages",
+        "openTelemetry":{"enabled":true}, "sql":{"outputs":outputs}
+    }});
+    assert_eq!(
+        generate(&model(), &other, dir.path()).unwrap_err().message,
+        "expected only java.sql settings"
+    );
+    for id in ["rust", "TypeScript", "Python"] {
+        let shared = json!({(id):{"sql":{"outputs":outputs}}});
+        assert_eq!(
+            generate(&model(), &shared, dir.path()).unwrap_err().message,
+            format!(
+                "smithplates.{id}.sql: missing codegen output deck: classpath:{id}/src/db/outputs.json; specify `templateDirectory`"
+            )
+        );
+    }
+}
+
+#[test]
+fn standalone_validates_other_sql_blocks_before_rejecting_their_language() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut shared = settings();
+    shared["python"] = json!({
+        "openTelemetry":{"enabled":"bad"},
+        "sql":{
+            "outputs":[{"sourceOutputDir":"src","testOutputDir":"tests"}],
+            "migrationEngine":{"enabled":"yes"}, "migrationDiff":{}
+        }
+    });
+    let expected = concat!(
+        "smithplates.python.openTelemetry.enabled must be a boolean\n",
+        "smithplates.python.sql.migrationEngine.enabled must be a boolean\n",
+        "smithplates.python.sql.migrationDiff: missing field `baseline`"
+    );
+    let error = generate(&model(), &shared, dir.path()).unwrap_err();
+    assert_eq!(error.stage, "settings");
+    assert_eq!(error.message, expected);
+    let out = cli(dir.path(), &model(), &shared, &["--output", "out"]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains(expected));
+    assert!(!dir.path().join("out").exists());
+}
+
+#[test]
 fn java_settings_default_root_namespace_only_for_classpath_sql_decks() {
     use smithplates_jpa_java::Generator;
     use smithplates_sql_core::settings;
