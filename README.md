@@ -79,6 +79,12 @@ For entities alone, use these settings:
 
 ## Embed in Rust
 
+The standalone reader validates every SQL block before it requires a single
+`java.sql` target. For diagnostics it links the Rust validation crate
+[`smithplates-sql-python-settings`](https://github.com/Smithplates/smithplates-sql-python/tree/main/settings).
+The Python renderer, templates and runtime are unnecessary. When linking both
+generators, pin the validator and Python SQL provider to the same Git revision.
+
 Pass the same model and settings as `serde_json::Value`. The library returns
 relative paths, file bytes and ordered warnings. Publish after generation
 succeeds. For a composed plan use `smithplates_jpa_java::Generator` as the
